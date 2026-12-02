@@ -8,7 +8,7 @@ const NS = 'http://www.w3.org/2000/svg';
 const cardWidth = 178;
 const cardHeight = 62;
 const types = {
-	manualTrigger: { label: 'Manual trigger', icon: 'M13 2L4 14h7l-1 8 10-13h-7z' },
+	manualTrigger: { label: 'Manual trigger', icon: 'm5 4 14 7-6 2-2 7z M3 1l1 1 M1 6l2 0 M8 1v2' },
 	set: { label: 'Edit fields', icon: 'M8 3H6a2 2 0 0 0-2 2v4a3 3 0 0 1-2 3 3 3 0 0 1 2 3v4a2 2 0 0 0 2 2h2 M16 3h2a2 2 0 0 1 2 2v4a3 3 0 0 0 2 3 3 3 0 0 0-2 3v4a2 2 0 0 1-2 2h-2' },
 	noOp: { label: 'No operation', icon: 'M3 12h16m-6-6 6 6-6 6' },
 	splitOut: { label: 'Split items', icon: 'M5 12h4c4 0 3-7 8-7h3m-4-3 4 3-4 3 M9 12c4 0 3 7 8 7h3m-4-3 4 3-4 3' },
@@ -151,7 +151,6 @@ function render(nodes, edges, returnLayout, onSelect, initiallyReadOnly = false)
 		move(drag.node, drag.position.x, drag.position.y);
 		drag = undefined;
 	});
-	byId('summary').textContent = nodes.length + (nodes.length === 1 ? ' step' : ' steps');
 	byId('fit').disabled = false;
 	byId('fit').addEventListener('click', fit);
 	byId('in').addEventListener('click', () => shiftZoom(1.25));
