@@ -11,14 +11,19 @@
 </head>
 <body>
 	<header>
-		<p id="status" role="status">Waiting for the OneNew draft.</p>
-		<button type="button" id="fit" disabled>Fit workflow</button>
+		<div class="map-label"><span class="map-mark" aria-hidden="true"></span><strong>Workflow map</strong><span id="summary"></span></div>
 		<button type="button" id="apply" disabled>Use this layout</button>
 	</header>
 	<svg id="canvas" aria-label="Workflow draft layout" role="group">
-		<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M 0 0 L 10 5 L 0 10 Z"/></marker></defs>
+		<defs><filter id="node-shadow" x="-30%" y="-70%" width="160%" height="250%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#132848" flood-opacity=".09"/></filter></defs>
 		<g id="edges" aria-hidden="true"></g>
 		<g id="nodes"></g>
 	</svg>
+	<footer><p id="status" role="status">Loading workflow…</p>
+		<div class="zoom" role="group" aria-label="Canvas zoom">
+			<button id="out" disabled aria-label="Zoom out">−</button><output id="scale" aria-label="Zoom level">100%</output><button id="in" disabled aria-label="Zoom in">+</button>
+			<button id="fit" type="button" disabled aria-label="Fit workflow" title="Fit workflow">Fit</button>
+		</div>
+	</footer>
 </body>
 </html>

@@ -53,25 +53,45 @@ export function startBridge(frame, render, showError) {
 		return;
 	}
 
-	const send = (type, values = {}) => parent.postMessage({ channel, ...scope, type, ...values }, origin);
-	let settled = false;
+	// Only the verified parent's first load may transfer the private session port.
+	// WebKit may report another WindowProxy for later user-initiated window messages.
+	const scoped = data => record(data) && data.channel === channel &&
+		Object.keys(scope).every(key => data[key] === scope[key]);
 	function receive(event) {
 		const data = event.data;
-		if (settled || event.source !== parent || event.origin !== origin || !record(data) ||
-			data.channel !== channel || data.type !== 'load' || Object.keys(scope).some((key) => data[key] !== scope[key])) return;
-		settled = true;
+		if (event.source !== parent || event.origin !== origin || !scoped(data) ||
+			data.type !== 'load' || event.ports?.length !== 1 || typeof data.readOnly !== 'boolean') return;
+
 		frame.removeEventListener('message', receive);
+		const [port] = event.ports;
+		const send = (type, values = {}) => port.postMessage({ channel, ...scope, type, ...values });
 		try {
 			const { nodes, edges } = projectDraft(data.workflow);
-			render(nodes, edges, () => send('layout', {
-				positions: nodes.map(({ id, position: { x, y } }) => ({ id, position: [x, y] })),
-			}));
+			const ids = new Set(nodes.map(node => node.id));
+			let readOnly = data.readOnly;
+			const apply = () => {
+				if (!readOnly) send('layout', {
+					positions: nodes.map(({ id, position: { x, y } }) => ({ id, position: [x, y] })),
+				});
+			};
+			const choose = id => { if (ids.has(id)) send('selection', { nodeId: id }); };
+			const select = render(nodes, edges, apply, choose, readOnly);
+			port.onmessage = ({ data: command }) => {
+				if (!scoped(command)) return;
+				if (command.type === 'select' && ids.has(command.nodeId)) select?.(command.nodeId);
+				if (command.type === 'mode' && typeof command.readOnly === 'boolean') {
+					readOnly = command.readOnly;
+					select?.setReadOnly?.(readOnly);
+				}
+			};
+			frame.addEventListener('pagehide', () => port.close(), { once: true });
 			send('loaded');
 		} catch {
 			showError();
 			send('error', { code: 'INVALID_DRAFT' });
+			port.close();
 		}
 	}
 	frame.addEventListener('message', receive);
-	send('ready');
+	parent.postMessage({ channel, ...scope, type: 'ready' }, origin);
 }
