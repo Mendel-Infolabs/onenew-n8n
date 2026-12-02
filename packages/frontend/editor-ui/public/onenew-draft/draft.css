@@ -1,0 +1,14 @@
+:root { color-scheme: light dark; font: 14px/1.45 system-ui, sans-serif; }
+body { display: flex; flex-direction: column; margin: 0; height: 100vh; color: CanvasText; background: Canvas; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; padding: .55rem .8rem; border-bottom: 1px solid GrayText; }
+header p { flex: 1 1 13rem; margin: 0; }
+button { padding: .4rem .7rem; font: inherit; border: 1px solid GrayText; border-radius: .35rem; }
+#canvas { flex: 1; min-height: 0; width: 100%; touch-action: none; }
+#nodes g { cursor: grab; outline: none; }
+#nodes g:active { cursor: grabbing; }
+#nodes rect { fill: Canvas; stroke: GrayText; stroke-width: 2; }
+#nodes g:focus rect { stroke: Highlight; stroke-width: 4; }
+#nodes text { fill: CanvasText; font-size: 13px; pointer-events: none; user-select: none; }
+#nodes .type { font-size: 10px; }
+#edges path { fill: none; stroke: GrayText; stroke-width: 2; marker-end: url(#arrow); }
+#arrow path { fill: GrayText; }
