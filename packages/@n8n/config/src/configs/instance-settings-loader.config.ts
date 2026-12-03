@@ -28,11 +28,10 @@ export class InstanceSettingsLoaderConfig {
 	ownerPasswordHash: string = '';
 
 	/**
-	 * API key for the instance owner, set on every startup. Use it when another app starts n8n
-	 * and must call the public API without a person creating a key first.
-	 * The key must start with `n8n_api_`, followed by at least 32 letters, digits, `_` or `-`.
-	 * n8n replaces the previous key that this variable set. When the variable is empty, n8n
-	 * deletes that key. Only applies when `N8N_INSTANCE_OWNER_MANAGED_BY_ENV` is `true`.
+	 * API key that n8n sets for the instance owner on every startup, so another app that
+	 * starts n8n can call the public API without anyone creating a key. It must start with
+	 * `n8n_api_` followed by at least 32 letters, digits, `_` or `-`. Only applies when
+	 * `N8N_INSTANCE_OWNER_MANAGED_BY_ENV` is `true`, and clearing it deletes the key that it set.
 	 */
 	@Env('N8N_INSTANCE_OWNER_API_KEY')
 	ownerApiKey: string = '';
