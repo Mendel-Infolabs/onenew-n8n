@@ -27,6 +27,15 @@ export class InstanceSettingsLoaderConfig {
 	@Env('N8N_INSTANCE_OWNER_PASSWORD_HASH')
 	ownerPasswordHash: string = '';
 
+	/**
+	 * API key that n8n sets for the instance owner on every startup, so another app that
+	 * starts n8n can call the public API without anyone creating a key. It must start with
+	 * `n8n_api_` followed by at least 32 letters, digits, `_` or `-`. Only applies when
+	 * `N8N_INSTANCE_OWNER_MANAGED_BY_ENV` is `true`, and clearing it deletes the key that it set.
+	 */
+	@Env('N8N_INSTANCE_OWNER_API_KEY')
+	ownerApiKey: string = '';
+
 	// --- SSO ---
 
 	/** When true, SSO connection config is read from env vars on every startup and the UI is locked. */

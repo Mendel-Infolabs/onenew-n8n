@@ -38,6 +38,8 @@ export const API_KEY_ISSUER = 'n8n';
 const REDACT_API_KEY_REVEAL_COUNT = 4;
 const REDACT_API_KEY_MAX_LENGTH = 10;
 export const PREFIX_LEGACY_API_KEY = 'n8n_api_';
+/** Label of the owner API key that N8N_INSTANCE_OWNER_API_KEY sets. */
+export const ENV_MANAGED_API_KEY_LABEL = 'Managed by environment';
 
 @Service()
 export class PublicApiKeyService {
@@ -64,6 +66,25 @@ export class PublicApiKeyService {
 		);
 
 		return await this.apiKeyRepository.findOneByOrFail({ apiKey });
+	}
+
+	/**
+	 * Replace the user's env-managed API key with `apiKey`, or delete it when `apiKey` is null.
+	 * The key gets every scope that the user's role allows.
+	 */
+	async setEnvManagedApiKey(user: User, apiKey: string | null) {
+		await this.apiKeyRepository.delete({ userId: user.id, label: ENV_MANAGED_API_KEY_LABEL });
+		if (!apiKey) return;
+		await this.apiKeyRepository.delete({ apiKey });
+		await this.apiKeyRepository.insert(
+			this.apiKeyRepository.create({
+				userId: user.id,
+				apiKey,
+				label: ENV_MANAGED_API_KEY_LABEL,
+				scopes: getApiKeyScopesForRole(user),
+				audience: API_KEY_AUDIENCE,
+			}),
+		);
 	}
 
 	async getRedactedApiKeys(

@@ -4,8 +4,11 @@ import { Service } from '@n8n/di';
 import { z } from 'zod';
 
 import { OwnershipService } from '@/services/ownership.service';
+import { PREFIX_LEGACY_API_KEY, PublicApiKeyService } from '@/services/public-api-key.service';
 
 import { InstanceBootstrappingError } from '../instance-bootstrapping.error';
+
+const OWNER_API_KEY_RE = new RegExp(`^${PREFIX_LEGACY_API_KEY}[A-Za-z0-9_-]{32,}$`);
 
 /** Bcrypt hash format: $2b$NN$<53 base64 chars> (60 chars total) */
 const BCRYPT_HASH_RE = /^\$2[aby]\$\d{2}\$[./A-Za-z0-9]{53}$/;
@@ -46,6 +49,7 @@ export class OwnerInstanceSettingsLoader {
 	constructor(
 		private readonly instanceSettingsLoaderConfig: InstanceSettingsLoaderConfig,
 		private readonly ownershipService: OwnershipService,
+		private readonly publicApiKeyService: PublicApiKeyService,
 		private logger: Logger,
 	) {
 		this.logger = this.logger.scoped('instance-settings-loader');
@@ -67,7 +71,17 @@ export class OwnerInstanceSettingsLoader {
 			throw new InstanceBootstrappingError(result.error.issues[0].message);
 		}
 
+		const { ownerApiKey } = this.instanceSettingsLoaderConfig;
+		if (ownerApiKey && !OWNER_API_KEY_RE.test(ownerApiKey)) {
+			throw new InstanceBootstrappingError(
+				`N8N_INSTANCE_OWNER_API_KEY must start with ${PREFIX_LEGACY_API_KEY} followed by at least 32 letters, digits, _ or -`,
+			);
+		}
+
 		await this.ownershipService.setupOwner(result.data.payload, result.data.options);
+
+		const owner = await this.ownershipService.getInstanceOwner();
+		await this.publicApiKeyService.setEnvManagedApiKey(owner, ownerApiKey || null);
 
 		return 'created';
 	}
