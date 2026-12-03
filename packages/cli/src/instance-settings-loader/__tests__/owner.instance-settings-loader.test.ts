@@ -2,13 +2,19 @@ import type { Logger } from '@n8n/backend-common';
 import type { InstanceSettingsLoaderConfig } from '@n8n/config';
 import { mock } from 'vitest-mock-extended';
 
+import type { User } from '@n8n/db';
+
 import type { OwnershipService } from '@/services/ownership.service';
+import type { PublicApiKeyService } from '@/services/public-api-key.service';
 
 import { OwnerInstanceSettingsLoader } from '../loaders/owner.instance-settings-loader';
 
 describe('OwnerInstanceSettingsLoader', () => {
 	const logger = mock<Logger>({ scoped: vi.fn().mockReturnThis() });
 	const ownershipService = mock<OwnershipService>();
+	const publicApiKeyService = mock<PublicApiKeyService>();
+	const owner = mock<User>({ id: 'owner-id' });
+	const validApiKey = 'n8n_api_' + 'a'.repeat(40);
 
 	const validBcryptHash = '$2b$10$abcdefghijklmnopqrstuuABCDEFGHIJKLMNOPQRSTUVWXYZ01234';
 
@@ -19,15 +25,17 @@ describe('OwnerInstanceSettingsLoader', () => {
 			ownerFirstName: '',
 			ownerLastName: '',
 			ownerPasswordHash: '',
+			ownerApiKey: '',
 			...configOverrides,
 		} as InstanceSettingsLoaderConfig;
 
-		return new OwnerInstanceSettingsLoader(config, ownershipService, logger);
+		return new OwnerInstanceSettingsLoader(config, ownershipService, publicApiKeyService, logger);
 	};
 
 	beforeEach(() => {
 		vi.resetAllMocks();
 		logger.scoped.mockReturnThis();
+		ownershipService.getInstanceOwner.mockResolvedValue(owner);
 	});
 
 	describe('when N8N_INSTANCE_OWNER_MANAGED_BY_ENV is false', () => {
@@ -150,6 +158,53 @@ describe('OwnerInstanceSettingsLoader', () => {
 				},
 				{ overwriteExisting: true, passwordIsHashed: true },
 			);
+		});
+		it('should set the owner API key when ownerApiKey is set', async () => {
+			const loader = createLoader({
+				ownerManagedByEnv: true,
+				ownerEmail: 'admin@example.com',
+				ownerPasswordHash: validBcryptHash,
+				ownerApiKey: validApiKey,
+			});
+
+			await loader.run();
+
+			expect(publicApiKeyService.setEnvManagedApiKey).toHaveBeenCalledWith(owner, validApiKey);
+		});
+
+		it('should delete the env-managed API key when ownerApiKey is empty', async () => {
+			const loader = createLoader({
+				ownerManagedByEnv: true,
+				ownerEmail: 'admin@example.com',
+				ownerPasswordHash: validBcryptHash,
+			});
+
+			await loader.run();
+
+			expect(publicApiKeyService.setEnvManagedApiKey).toHaveBeenCalledWith(owner, null);
+		});
+
+		it('should throw before any change when ownerApiKey has the wrong format', async () => {
+			for (const ownerApiKey of ['secret', 'n8n_api_short', 'n8n_api_' + 'a'.repeat(31)]) {
+				const loader = createLoader({
+					ownerManagedByEnv: true,
+					ownerEmail: 'admin@example.com',
+					ownerPasswordHash: validBcryptHash,
+					ownerApiKey,
+				});
+
+				await expect(loader.run()).rejects.toThrow('N8N_INSTANCE_OWNER_API_KEY must start with');
+			}
+			expect(ownershipService.setupOwner).not.toHaveBeenCalled();
+			expect(publicApiKeyService.setEnvManagedApiKey).not.toHaveBeenCalled();
+		});
+
+		it('should ignore ownerApiKey when the owner is not managed by env', async () => {
+			const loader = createLoader({ ownerApiKey: validApiKey });
+
+			await loader.run();
+
+			expect(publicApiKeyService.setEnvManagedApiKey).not.toHaveBeenCalled();
 		});
 	});
 });
