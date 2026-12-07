@@ -1,0 +1,19 @@
+{
+  "name": "@onenew/n8n-nodes-sovereign",
+  "version": "1.0.0",
+  "description": "Built-in Sovereign OneNew Desktop nodes for n8n (Triune AI, OneMemDB, and Sovereign Ops)",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "nodes": [
+      "dist/nodes/TriuneAi/TriuneAi.node.js",
+      "dist/nodes/OneMemDb/OneMemDb.node.js",
+      "dist/nodes/SovereignOps/SovereignOps.node.js"
+    ]
+  }
+}

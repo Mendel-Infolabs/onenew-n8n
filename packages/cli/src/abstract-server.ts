@@ -163,25 +163,68 @@ export abstract class AbstractServer {
 		this.fullyReady = true;
 	}
 
+	protected getSovereignHealthDetails(): Record<string, unknown> {
+		return {};
+	}
+
 	private setupHealthCheck() {
 		const healthPath = this.endpointHealth;
 		const readinessPath = `${healthPath}/readiness`;
+		const livenessPath = `${healthPath}/liveness`;
+		const sovereignPath = `${healthPath}/sovereign`;
 
 		const healthMiddlewares = inDevelopment ? [corsMiddleware] : [];
+		const { connectionState } = this.dbConnection;
 
-		// main health check should not care about DB connections
-		this.app.get(healthPath, ...healthMiddlewares, (_req, res) => {
-			res.send({ status: 'ok' });
+		this.app.get(livenessPath, ...healthMiddlewares, (_req, res) => {
+			res.status(200).send({ status: 'ok', liveness: true });
 		});
 
-		const { connectionState } = this.dbConnection;
+		this.app.get(sovereignPath, ...healthMiddlewares, (_req, res) => {
+			const { connected, migrated } = connectionState;
+			const ready = Boolean(connected && migrated && this.fullyReady);
+			res.status(ready ? 200 : 503).send({
+				status: ready ? 'ok' : 'starting',
+				sovereign: process.env.ONENEW_SOVEREIGN_N8N !== 'false',
+				ready,
+				engine: 'sovereign-n8n',
+				version: N8N_VERSION,
+				...this.getSovereignHealthDetails(),
+			});
+		});
+
+		// In Sovereign OneNew Desktop mode, /healthz waits until DB migrations, owner setup,
+		// API key bootstrap, and REST/Public API routes are all mounted (`this.fullyReady`),
+		// eliminating startup /rest/login 404 race conditions.
+		this.app.get(healthPath, ...healthMiddlewares, (_req, res) => {
+			if (process.env.N8N_LEGACY_EARLY_HEALTHZ === 'true') {
+				res.send({ status: 'ok' });
+				return;
+			}
+			const { connected, migrated } = connectionState;
+			if (connected && migrated && this.fullyReady) {
+				res.status(200).send({
+					status: 'ok',
+					sovereign: true,
+					ready: true,
+					engine: 'sovereign-n8n',
+					version: N8N_VERSION,
+				});
+			} else {
+				res.status(503).send({
+					status: 'starting',
+					sovereign: true,
+					ready: false,
+				});
+			}
+		});
 
 		this.app.get(readinessPath, ...healthMiddlewares, (_req, res) => {
 			const { connected, migrated } = connectionState;
 			if (connected && migrated && this.fullyReady) {
-				res.status(200).send({ status: 'ok' });
+				res.status(200).send({ status: 'ok', sovereign: true, ready: true });
 			} else {
-				res.status(503).send({ status: 'error' });
+				res.status(503).send({ status: 'error', sovereign: true, ready: false });
 			}
 		});
 

@@ -106,18 +106,34 @@ export class LoadNodesAndCredentials {
 			this.excludeNodes.push('n8n-nodes-base.dynamicCredentialCheck');
 		}
 
-		// Load nodes from `n8n-nodes-base`
+		// Load nodes from `n8n-nodes-base`, `@n8n/n8n-nodes-langchain`, and built-in Sovereign OneNew nodes
+		const { existsSync, realpathSync } = require('node:fs') as typeof import('node:fs');
 		const basePathsToScan = [
-			// In case "n8n" package is in same node_modules folder.
-			path.join(CLI_DIR, '..'),
-			// In case "n8n" package is the root and the packages are
-			// in the "node_modules" folder underneath it.
-			path.join(CLI_DIR, 'node_modules'),
+			...new Set(
+				[
+					// In case "n8n" package is in same node_modules folder.
+					path.join(CLI_DIR, '..'),
+					// In case "n8n" package is the root and the packages are
+					// in the "node_modules" folder underneath it.
+					path.join(CLI_DIR, 'node_modules'),
+					// In case running from a monorepo checkout (`packages/cli` -> repo `node_modules`).
+					path.join(CLI_DIR, '..', '..', 'node_modules'),
+				]
+					.filter((candidate) => existsSync(candidate))
+					.map((candidate) => {
+						try {
+							return realpathSync(candidate);
+						} catch {
+							return candidate;
+						}
+					}),
+			),
 		];
 
 		for (const nodeModulesDir of basePathsToScan) {
 			await this.loadNodesFromNodeModules(nodeModulesDir, 'n8n-nodes-base');
 			await this.loadNodesFromNodeModules(nodeModulesDir, '@n8n/n8n-nodes-langchain');
+			await this.loadNodesFromNodeModules(nodeModulesDir, '@onenew/n8n-nodes-sovereign');
 		}
 
 		await this.loadNodesFromCustomDirectories();

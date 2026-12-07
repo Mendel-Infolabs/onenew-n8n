@@ -245,16 +245,20 @@ export class DeprecationService {
 			});
 		});
 
+		const isSovereign = process.env.ONENEW_SOVEREIGN_N8N !== 'false';
 		const mustWarn: string[] = [];
 		for (const [deprecation, metadata] of this.state.entries()) {
 			if (!metadata.mustWarn) {
+				continue;
+			}
+			if (isSovereign && deprecation.envVar === 'N8N_RUNNERS_MODE') {
 				continue;
 			}
 
 			mustWarn.push(` - ${deprecation.envVar} -> ${deprecation.message}\n`);
 		}
 
-		if (!this.instanceSettings.isDocker) {
+		if (!this.instanceSettings.isDocker && !isSovereign) {
 			mustWarn.push(
 				' - The n8n npm package is deprecated since v3. This 2.x line only receives security fixes. Run n8n with the official Docker image instead. See https://docs.n8n.io/deploy/host-n8n\n',
 			);

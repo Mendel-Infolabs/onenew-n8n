@@ -140,6 +140,17 @@ export class TaskRunnerModule {
 
 		await this.jsRunnerProcess.start();
 
+		if (
+			process.env.ONENEW_SOVEREIGN_N8N !== 'false' &&
+			process.env.N8N_PYTHON_RUNNER_ENABLED !== 'true'
+		) {
+			const reason =
+				'Python internal runner is disabled by default in Sovereign Desktop mode (set N8N_PYTHON_RUNNER_ENABLED=true to enable).';
+			Container.get(TaskRequester).setRunnerUnavailable('python', reason);
+			this.logger.debug(reason);
+			return;
+		}
+
 		const { PyTaskRunnerProcess } = await import('@/task-runners/task-runner-process-py.js');
 
 		const failureReason = await PyTaskRunnerProcess.checkRequirements();
