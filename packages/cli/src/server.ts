@@ -146,9 +146,26 @@ export class Server extends AbstractServer {
 			void this.loadNodesAndCredentials.setupHotReload();
 		}
 
+		if (process.env.ONENEW_SOVEREIGN_N8N !== 'false') {
+			const { SovereignBootstrapService } = await import(
+				'@/sovereign/sovereign-bootstrap.service.js'
+			);
+			await Container.get(SovereignBootstrapService).bootstrapOwnerApiKey();
+		}
+
 		this.markAsReady();
 
 		this.eventService.emit('server-started');
+	}
+
+	protected override getSovereignHealthDetails(): Record<string, unknown> {
+		const sovereignNodes = Object.keys(this.loadNodesAndCredentials.knownNodes).filter((name) =>
+			name.startsWith('@onenew/n8n-nodes-sovereign.'),
+		);
+		return {
+			brokerPort: this.globalConfig.taskRunners.port,
+			sovereignNodes,
+		};
 	}
 
 	private async registerAdditionalControllers() {

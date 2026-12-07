@@ -48,6 +48,54 @@ if (process.env.E2E_TESTS !== 'true') {
 	process.env.NODE_ENV ??= 'production';
 }
 
+// Sovereign OneNew Desktop defaults — applied before `../dist/config` parses GlobalConfig
+// so embedded local instances bind ephemeral broker ports and run with zero external telemetry.
+if (process.env.ONENEW_SOVEREIGN_N8N !== 'false') {
+	process.env.ONENEW_SOVEREIGN_N8N ??= 'true';
+	process.env.N8N_RUNNERS_BROKER_PORT ??= '0';
+	process.env.N8N_RUNNERS_BROKER_LISTEN_ADDRESS ??= '127.0.0.1';
+	process.env.N8N_UNVERIFIED_PACKAGES_ENABLED ??= 'false';
+	process.env.N8N_RUNNERS_TASK_TIMEOUT ??= '300';
+	process.env.N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES ??= '268435456';
+	process.env.N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES ??= '1000';
+	process.env.N8N_PUSH_BACKEND ??= 'websocket';
+	process.env.N8N_DIAGNOSTICS_ENABLED ??= 'false';
+	process.env.N8N_VERSION_NOTIFICATIONS_ENABLED ??= 'false';
+	process.env.N8N_TEMPLATES_ENABLED ??= 'false';
+	process.env.N8N_PERSONALIZATION_ENABLED ??= 'false';
+	process.env.N8N_HIRING_BANNER_ENABLED ??= 'false';
+}
+
+const delimiter = process.platform === 'win32' ? ';' : ':';
+const cliRoot = path.resolve(__dirname, '..');
+const repoNodeModules = path.resolve(__dirname, '..', '..', '..', 'node_modules');
+const cliNodeModules = path.resolve(__dirname, '..', 'node_modules');
+process.env.NODE_PATH = [cliNodeModules, repoNodeModules, process.env.NODE_PATH]
+	.filter(Boolean)
+	.join(delimiter);
+const NodeModule = require('module');
+NodeModule.Module._initPaths();
+
+// Ensure `@n8n/backend-common` (`require.resolve('n8n/package.json')`) and any plugin
+// imports always resolve to THIS Sovereign `packages/cli` instance (never a second copy
+// in a shared engines `node_modules`), preventing duplicate DI/TypeORM class singletons.
+const origResolveFilename = NodeModule._resolveFilename;
+NodeModule._resolveFilename = function (request, parent, isMain, options) {
+	if (request === 'n8n' || request === 'n8n/') {
+		return origResolveFilename.call(this, cliRoot, parent, isMain, options);
+	}
+	if (typeof request === 'string' && request.startsWith('n8n/')) {
+		return origResolveFilename.call(
+			this,
+			path.join(cliRoot, request.slice(4)),
+			parent,
+			isMain,
+			options,
+		);
+	}
+	return origResolveFilename.call(this, request, parent, isMain, options);
+};
+
 // Load config early to ensure `N8N_CONFIG_FILES` values are populated into `GlobalConfig`
 // _before_ typeorm entities in `@n8n/db` are loaded, as typeorm entity decorators rely on
 // `GlobalConfig.database.type` to decide on column types and timestamp syntax.
