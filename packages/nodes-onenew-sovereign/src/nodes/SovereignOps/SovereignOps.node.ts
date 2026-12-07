@@ -162,7 +162,7 @@ export class SovereignOps implements INodeType {
 				if (operation === 'stackHealth') {
 					const n8nPort = process.env.N8N_PORT || '5678';
 					const [triune, onememdb, onenewApi, sovereignN8n] = await Promise.all([
-						loopbackJsonRequest('http://127.0.0.1:18120', '/health', {
+						loopbackJsonRequest('http://127.0.0.1:18120', '/healthz', {
 							serviceName: 'Triune Gateway',
 							timeoutMs: 5_000,
 						}).catch((e) => ({ ok: false, error: (e as Error).message })),

@@ -194,7 +194,7 @@ export class TriuneAi implements INodeType {
 
 				if (operation === 'models') {
 					const [health, modelsResp] = await Promise.all([
-						loopbackJsonRequest(gatewayUrl, '/health', {
+						loopbackJsonRequest(gatewayUrl, '/healthz', {
 							serviceName: 'Triune Gateway',
 							timeoutMs: 10_000,
 						}).catch(() => ({ ok: false })),
